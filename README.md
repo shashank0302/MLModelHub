@@ -1,384 +1,403 @@
-# MLModelHub - Unified ML Model Serving Platform
+# MLModelHub - Unified Machine Learning Model Serving Platform
 
-A FastAPI-based API gateway for serving multiple machine learning models with Redis caching, Prometheus metrics, Grafana monitoring, and Docker containerization.
+A comprehensive, production-ready platform for serving multiple machine learning models with advanced features including canary deployments, caching, monitoring, and load balancing.
 
 ## 🚀 Features
 
-- **Unified API Gateway**: Single endpoint for multiple ML models
-- **Sentiment Analysis**: TextBlob-based sentiment analysis model
-- **Redis Caching**: Intelligent caching with 1-hour expiry for improved performance
-- **Prometheus Metrics**: Comprehensive monitoring with request tracking, latency histograms, and prediction counters
-- **Grafana Dashboards**: Real-time visualization of API performance and metrics
-- **Docker Support**: Full containerization with Docker Compose for easy deployment
-- **Health Checks**: Built-in health monitoring with Redis status
-- **Error Handling**: Comprehensive error handling and validation
-- **CORS Support**: Cross-origin resource sharing for web applications
+### Core Capabilities
+- **Multi-Model Support**: Text classification, regression, computer vision, and time series forecasting
+- **Model Versioning**: Support for multiple model versions with intelligent routing
+- **Canary Deployments**: Gradual rollout with configurable traffic splitting (10% v2, 90% v1)
+- **Redis Caching**: Intelligent caching to reduce prediction latency
+- **Comprehensive Monitoring**: Prometheus metrics and Grafana dashboards
+- **Load Testing**: Built-in stress testing and performance benchmarking
+- **Docker Support**: Full containerization with Docker Compose
 
-## 📁 Project Structure
+### Supported Model Types
+- **Text Classification**: Sentiment analysis with multiple versions
+- **Regression**: House price prediction, stock price prediction, sales forecasting
+- **Computer Vision**: Image classification, object detection, face detection
+- **Time Series**: Stock forecasting, weather forecasting, sales forecasting
 
+## 🏗️ Architecture
+
+```mermaid
+graph TB
+    subgraph "Client Layer"
+        CLI[CLI Clients]
+        WEB[Web Applications]
+        API_CLIENT[API Clients]
+    end
+    
+    subgraph "API Gateway"
+        FASTAPI[FastAPI Application]
+        MIDDLEWARE[Prometheus Middleware]
+        CORS[CORS Middleware]
+    end
+    
+    subgraph "Model Layer"
+        SENTIMENT[Sentiment Models v1/v2]
+        REGRESSION[Regression Models]
+        CV[Computer Vision Models]
+        TIMESERIES[Time Series Models]
+    end
+    
+    subgraph "Caching Layer"
+        REDIS[(Redis Cache)]
+    end
+    
+    subgraph "Monitoring Stack"
+        PROMETHEUS[Prometheus]
+        GRAFANA[Grafana Dashboard]
+    end
+    
+    subgraph "Deployment"
+        DOCKER[Docker Containers]
+        COMPOSE[Docker Compose]
+    end
+    
+    CLI --> FASTAPI
+    WEB --> FASTAPI
+    API_CLIENT --> FASTAPI
+    
+    FASTAPI --> MIDDLEWARE
+    MIDDLEWARE --> CORS
+    
+    FASTAPI --> SENTIMENT
+    FASTAPI --> REGRESSION
+    FASTAPI --> CV
+    FASTAPI --> TIMESERIES
+    
+    FASTAPI <--> REDIS
+    
+    FASTAPI --> PROMETHEUS
+    PROMETHEUS --> GRAFANA
+    
+    FASTAPI --> DOCKER
+    REDIS --> DOCKER
+    PROMETHEUS --> DOCKER
+    GRAFANA --> DOCKER
 ```
-MLModelHub/
-├── main.py                    # FastAPI application entry point
-├── requirements.txt           # Python dependencies
-├── Dockerfile                 # Docker image configuration
-├── docker-compose.yml         # Multi-container orchestration
-├── models/
-│   ├── sentiment.py          # Sentiment analysis model implementation
-│   └── sentiment_v1.pkl      # Saved model file
-├── tests/                     # All test and demo scripts
-│   ├── test_api.py           # API endpoint testing
-│   ├── test_dependencies.py  # Dependency verification
-│   ├── test_docker_redis.py  # Redis integration testing
-│   ├── test_model_verification.py # Model functionality testing
-│   ├── test_monitoring_stack.py   # Full monitoring stack testing
-│   ├── test_prometheus_metrics.py # Prometheus metrics testing
-│   └── demo_metrics.py       # Demo traffic generator
-├── monitoring/                # Monitoring configuration
-│   ├── prometheus.yml        # Prometheus server configuration
-│   └── grafana/
-│       └── provisioning/
-│           ├── datasources/
-│           │   └── prometheus.yml
-│           └── dashboards/
-│               ├── dashboard.yml
-│               └── mlmodelhub-dashboard.json
-├── start_monitoring.sh        # Monitoring stack startup script
-└── README.md                  # This file
-```
 
-## 🛠️ Installation
+## 📋 Prerequisites
 
-1. **Clone the repository** (if using Git):
-   ```bash
-   git clone <your-repo-url>
-   cd MLModelHub
-   ```
+- Docker and Docker Compose
+- Python 3.8+ (for local development)
+- 4GB+ RAM recommended
+- 10GB+ disk space
 
-2. **Create and activate virtual environment**:
-   ```bash
-   python -m venv venv
-   # On Windows:
-   venv\Scripts\activate
-   # On Unix/MacOS:
-   source venv/bin/activate
-   ```
+## 🚀 Quick Start
 
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-## 🚀 Running the Application
-
-### Option 1: Docker (Recommended)
-
-1. **Start the complete stack**:
-   ```bash
-   docker-compose up -d
-   ```
-
-2. **Access the services**:
-   - **API**: `http://localhost:8000`
-   - **API Docs**: `http://localhost:8000/docs`
-   - **Prometheus**: `http://localhost:9090`
-   - **Grafana**: `http://localhost:3000` (admin/admin123)
-
-### Option 2: Local Development
-
-1. **Start the API server**:
-   ```bash
-   python main.py
-   ```
-
-2. **Access the API**:
-   - API Base URL: `http://localhost:8000`
-   - Interactive API docs: `http://localhost:8000/docs`
-   - Alternative API docs: `http://localhost:8000/redoc`
-
-## 📡 API Endpoints
-
-### Core Endpoints
-
-- `GET /` - Service status
-- `GET /health` - Health check with uptime, request count, and Redis status
-- `GET /metrics` - Prometheus metrics endpoint
-
-### Model Management
-
-- `GET /api/v1/models` - List all available models
-- `GET /api/v1/models/{model_id}` - Get specific model information
-
-### ML Model Endpoints
-
-- `POST /api/v1/sentiment` - Sentiment analysis (original endpoint)
-  - **Input**: `{"text": "Your text here"}`
-  - **Output**: Sentiment score, label, and metadata
-
-- `POST /predict/{model_name}` - **NEW**: Cached prediction endpoint with model versioning
-  - **Input**: `{"text": "Your text here"}`
-  - **Headers**: `X-Model-Version: v1` or `X-Model-Version: v2`
-  - **Features**: Redis caching with 1-hour expiry, model versioning
-  - **Models**: `sentiment` (v1, v2 available)
-  - **Output**: Cached or fresh prediction with metadata
-
-## 🧪 Testing
-
-### Individual Tests
-
+### 1. Clone the Repository
 ```bash
-# API endpoint testing
-python tests/test_api.py
-
-# Redis integration testing
-python tests/test_docker_redis.py
-
-# Prometheus metrics testing
-python tests/test_prometheus_metrics.py
-
-# Full monitoring stack testing
-python tests/test_monitoring_stack.py
-
-# Generate demo traffic for metrics
-python tests/demo_metrics.py
-
-# Test model versioning functionality
-python tests/test_model_versioning.py
+git clone <repository-url>
+cd MLModelHub
 ```
 
-### Quick Health Check
-
+### 2. Build and Start Services
 ```bash
-# Test all components
-python tests/test_monitoring_stack.py
+# Start all services with Docker Compose
+docker-compose up --build
+
+# Or start in detached mode
+docker-compose up -d --build
 ```
 
-**Note**: Make sure the Docker stack is running (`docker-compose up -d`) before executing tests.
-
-## 📊 Example Usage
-
-### Cached Sentiment Analysis with Model Versioning (Recommended)
-
-**Using Model Version v1:**
+### 3. Verify Installation
 ```bash
+# Check service health
+curl http://localhost:8000/health
+
+# List available models
+curl http://localhost:8000/api/v1/models
+```
+
+### 4. Access Monitoring Dashboards
+- **API Health**: http://localhost:8000/health
+- **Prometheus Metrics**: http://localhost:9090
+- **Grafana Dashboard**: http://localhost:3000 (admin/admin123)
+
+## 📖 API Usage
+
+### Base URL
+```
+http://localhost:8000
+```
+
+### Authentication
+No authentication required for this demo version.
+
+### Model Endpoints
+
+#### 1. Sentiment Analysis
+```bash
+# Basic sentiment analysis
 curl -X POST "http://localhost:8000/predict/sentiment" \
      -H "Content-Type: application/json" \
      -H "X-Model-Version: v1" \
      -d '{"text": "I love this product!"}'
-```
 
-**Using Model Version v2:**
-```bash
+# Canary deployment (10% v2, 90% v1)
 curl -X POST "http://localhost:8000/predict/sentiment" \
-     -H "Content-Type: application/json" \
-     -H "X-Model-Version: v2" \
-     -d '{"text": "I love this product!"}'
+  -H "Content-Type: application/json" \
+  -H "X-Model-Version: canary" \
+  -d '{"text": "This is amazing!"}'
 ```
 
-**Default (no header - uses v1):**
+#### 2. Regression Models
 ```bash
-curl -X POST "http://localhost:8000/predict/sentiment" \
+# House price prediction
+curl -X POST "http://localhost:8000/predict/house_price" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "features": {
+      "bedrooms": 3,
+      "bathrooms": 2.5,
+      "sqft_living": 2000,
+      "sqft_lot": 8000,
+      "floors": 1,
+      "waterfront": 0,
+      "view": 0,
+      "condition": 3,
+      "grade": 7,
+      "sqft_above": 1500,
+      "sqft_basement": 500,
+      "yr_built": 2000,
+      "yr_renovated": 0,
+      "zipcode": 98001,
+      "lat": 47.5,
+      "long": -122.3,
+      "sqft_living15": 2000,
+      "sqft_lot15": 8000
+    }
+  }'
+
+# Stock price prediction
+curl -X POST "http://localhost:8000/predict/stock_price" \
      -H "Content-Type: application/json" \
-     -d '{"text": "I love this product!"}'
+  -d '{
+    "features": {
+      "open": 100.0,
+      "high": 105.0,
+      "low": 95.0,
+      "volume": 1000000,
+      "previous_close": 98.0
+    }
+  }'
 ```
 
-**Response** (First call - cache miss):
-```json
-{
-  "text": "I love this product!",
-  "sentiment_score": 0.5,
-  "sentiment_label": "positive",
-  "confidence": 0.5,
-  "model_version": "v1",
-  "request_id": 1,
-  "prediction_time_ms": 15.2,
-  "timestamp": 1703123456.789,
-  "cache_hit": false,
-  "cache_key": "sentiment:v1:abc123..."
-}
-```
-
-**Response** (Second call - cache hit):
-```json
-{
-  "text": "I love this product!",
-  "sentiment_score": 0.5,
-  "sentiment_label": "positive",
-  "confidence": 0.5,
-  "model_version": "v1",
-  "request_id": 2,
-  "prediction_time_ms": 1.2,
-  "timestamp": 1703123500.123,
-  "cache_hit": true,
-  "cache_key": "sentiment:v1:abc123..."
-}
-```
-
-### Health Check
-
+#### 3. Computer Vision Models
 ```bash
-curl "http://localhost:8000/health"
+# Image classification (requires base64 encoded image)
+curl -X POST "http://localhost:8000/predict/image_classifier" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+  }'
+
+# Object detection
+curl -X POST "http://localhost:8000/predict/object_detector" \
+     -H "Content-Type: application/json" \
+  -d '{
+    "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+  }'
 ```
 
-**Response**:
-```json
-{
-  "status": "healthy",
-  "service": "MLModelHub",
-  "uptime_seconds": 120.5,
-  "total_requests": 15,
-  "redis_status": "connected",
-  "cache_enabled": true
-}
+#### 4. Time Series Forecasting
+```bash
+# Stock price forecasting
+curl -X POST "http://localhost:8000/predict/stock_forecast" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "data": [
+      {"timestamp": "2024-01-01", "price": 100, "volume": 1000000, "ma_5": 99, "ma_20": 98, "rsi": 50, "volatility": 0.02},
+      {"timestamp": "2024-01-02", "price": 102, "volume": 1200000, "ma_5": 100, "ma_20": 99, "rsi": 55, "volatility": 0.025}
+    ]
+  }'
 ```
+
+### Utility Endpoints
+
+#### Health Check
+```bash
+curl http://localhost:8000/health
+```
+
+#### List Models
+```bash
+curl http://localhost:8000/api/v1/models
+```
+
+#### Prometheus Metrics
+```bash
+curl http://localhost:8000/metrics
+```
+
+## 🧪 Testing
+
+### Load Testing
+```bash
+# Run comprehensive load tests
+python tests/load_testing.py
+
+# Run stress tests
+python tests/stress_testing.py
+```
+
+### Unit Testing
+```bash
+# Run all tests
+python -m pytest tests/
+
+# Run specific test file
+python -m pytest tests/test_api.py
+```
+
+## 📊 Monitoring
 
 ### Prometheus Metrics
+The application exposes several key metrics:
 
-```bash
-curl "http://localhost:8000/metrics"
-```
+- `requests_total`: Total HTTP requests by method, endpoint, and status code
+- `request_duration_seconds`: HTTP request duration histogram
+- `predictions_total`: Total predictions by model and cache hit status
+- `canary_requests_total`: Canary deployment routing decisions
 
-**Response**: Prometheus-formatted metrics including:
-- `requests_total` - Total HTTP requests
-- `request_duration_seconds` - Request latency histogram
-- `predictions_total` - Total predictions by model and cache status
+### Grafana Dashboard
+Access the pre-configured dashboard at http://localhost:3000:
+- Request rate and response time trends
+- Error rate monitoring
+- Cache hit rates
+- Model performance metrics
+- Canary deployment traffic distribution
 
 ## 🔧 Configuration
 
 ### Environment Variables
+```bash
+# Redis Configuration
+REDIS_HOST=redis
+REDIS_PORT=6379
+REDIS_DB=0
 
-- **REDIS_HOST**: Redis server host (default: `localhost`)
-- **REDIS_PORT**: Redis server port (default: `6379`)
-- **REDIS_DB**: Redis database number (default: `0`)
+# API Configuration
+API_HOST=0.0.0.0
+API_PORT=8000
+```
 
-### Docker Services
+### Docker Compose Services
+- **ml-api**: Main FastAPI application
+- **redis**: Caching layer
+- **prometheus**: Metrics collection
+- **grafana**: Monitoring dashboard
 
-- **ml-api**: FastAPI application (port 8000)
-- **redis**: Redis cache server (port 6379)
-- **prometheus**: Metrics collection (port 9090)
-- **grafana**: Monitoring dashboard (port 3000)
+## 🚀 Deployment
 
-### Application Settings
+### Production Deployment
+1. **Environment Setup**:
+   ```bash
+   # Set production environment variables
+   export REDIS_HOST=your-redis-host
+   export REDIS_PORT=6379
+   ```
 
-- **Host**: `0.0.0.0` (accessible from any IP)
-- **Port**: `8000`
-- **Reload**: Enabled for development
-- **Log Level**: Info
-- **Cache Expiry**: 1 hour (3600 seconds)
+2. **Docker Compose Production**:
+   ```bash
+   docker-compose -f docker-compose.prod.yml up -d
+   ```
 
-## 🚧 Current Limitations
+3. **Kubernetes** (Optional):
+   ```bash
+   kubectl apply -f k8s/
+   ```
 
-- Limited to sentiment analysis models
-- No authentication/authorization
-- No rate limiting
-- No advanced model management features
+### Scaling
+- **Horizontal Scaling**: Deploy multiple API instances behind a load balancer
+- **Redis Clustering**: Configure Redis cluster for high availability
+- **Model Caching**: Increase cache TTL for frequently accessed models
 
-## 🎯 Next Steps (Phase 4 - Advanced Features)
-
-- [ ] Add more ML models (classification, regression, NLP)
-- [ ] Implement authentication and rate limiting
-- [ ] Add API key management
-- [ ] Implement model A/B testing
-- [ ] Add request/response logging
-- [ ] Implement model performance monitoring
-- [ ] Add batch prediction endpoints
-
-## 🐛 Troubleshooting
+## 🔍 Troubleshooting
 
 ### Common Issues
 
-1. **Port already in use**: Change port in `main.py` or kill existing process
-2. **Import errors**: Ensure virtual environment is activated
-3. **Model loading issues**: Check if `models/` directory exists
-4. **Redis connection failed**: Ensure Redis container is running (`docker-compose ps`)
-5. **Prometheus targets down**: Check if ml-api container is healthy
-6. **Grafana login issues**: Use admin/admin123 credentials
+1. **Redis Connection Failed**:
+   ```bash
+   # Check Redis container status
+   docker-compose ps redis
+   
+   # View Redis logs
+   docker-compose logs redis
+   ```
 
-### Docker Issues
+2. **Model Loading Errors**:
+   ```bash
+   # Check model files exist
+   ls -la models/
+   
+   # View application logs
+   docker-compose logs ml-api
+   ```
 
+3. **High Memory Usage**:
+   ```bash
+   # Monitor resource usage
+   docker stats
+   
+   # Adjust cache settings in main.py
+   CACHE_EXPIRY_SECONDS = 1800  # Reduce cache time
+   ```
+
+### Logs
 ```bash
-# Check container status
-docker-compose ps
+# View all service logs
+docker-compose logs
 
-# View logs
+# View specific service logs
 docker-compose logs ml-api
 docker-compose logs redis
 docker-compose logs prometheus
 docker-compose logs grafana
-
-# Restart services
-docker-compose restart
 ```
 
-### Monitoring Stack
+## 📈 Performance Optimization
 
-- **Prometheus Targets**: http://localhost:9090/targets
-- **Grafana Login**: http://localhost:3000 (admin/admin123)
-- **API Health**: http://localhost:8000/health
-- **Metrics Endpoint**: http://localhost:8000/metrics
+### Caching Strategy
+- **Model Predictions**: Cached for 1 hour by default
+- **Cache Keys**: Include model name, version, and input hash
+- **Cache Invalidation**: Automatic expiry or manual clearing
 
-### Logs
-
-The application logs to console with INFO level. Check for:
-- Startup messages
-- Redis connection status
-- Request processing logs
-- Cache hit/miss information
-- Error messages
-
-## 📊 Monitoring & Caching
-
-### Redis Caching
-
-- **Automatic caching** of model predictions
-- **1-hour expiry** for cached results
-- **Cache hit/miss tracking** in metrics
-- **Fallback behavior** when Redis is unavailable
-
-### Prometheus Metrics
-
-- **requests_total**: Total HTTP requests by method, endpoint, and status
-- **request_duration_seconds**: Request latency histogram
-- **predictions_total**: Total predictions by model and cache status
-
-### Grafana Dashboard
-
-- **Real-time monitoring** of API performance
-- **Request rate** and **response time** graphs
-- **Cache efficiency** metrics
-- **Error rate** tracking
-- **Custom MLModelHub dashboard** with key metrics
-
-### Model Versioning
-
-- **Multiple model versions** supported (v1, v2)
-- **Header-based version selection** via `X-Model-Version`
-- **Version-specific caching** for optimal performance
-- **Backward compatibility** with default v1 version
-- **Easy model updates** without breaking existing clients
-
-### Performance Benefits
-
-- **Faster responses** for repeated predictions (cache hits)
-- **Reduced model computation** for identical inputs
-- **Better resource utilization** with intelligent caching
-- **Comprehensive monitoring** for production readiness
-- **Version-specific optimization** for different model characteristics
-
-## 📝 Development
-
-- **Code Style**: Follow PEP 8
-- **Error Handling**: Use proper HTTP status codes
-- **Logging**: Use structured logging for monitoring
-- **Testing**: Add tests for new features
+### Load Balancing
+- **Round Robin**: Distribute requests across multiple API instances
+- **Health Checks**: Automatic removal of unhealthy instances
+- **Canary Routing**: Gradual traffic migration for new model versions
 
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
 ## 📄 License
 
-This project is licensed under the MIT License.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- FastAPI for the excellent web framework
+- Redis for high-performance caching
+- Prometheus and Grafana for monitoring
+- Docker for containerization
+- The open-source ML community for inspiration
+
+## 📞 Support
+
+For support and questions:
+- Create an issue in the GitHub repository
+- Check the troubleshooting section above
+- Review the monitoring dashboards for system health
+
+---
+
+**MLModelHub** - Making ML model deployment simple, scalable, and observable. 🚀

@@ -17,12 +17,24 @@ docker>=6.1.3
 
 # HTTP requests
 requests>=2.31.0
+aiohttp>=3.8.0
 
 # ML and data processing - Python 3.13 compatible versions
 numpy>=1.26.0
 pandas>=2.1.0
 scikit-learn>=1.3.0
 textblob>=0.17.1
+
+# Additional ML libraries
+opencv-python>=4.8.0
+Pillow>=10.0.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+xgboost>=2.0.0
+lightgbm>=4.0.0
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.30.0
 
 # Additional utilities for Windows compatibility
 python-multipart>=0.0.6

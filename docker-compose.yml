@@ -85,6 +85,20 @@ services:
       timeout: 10s
       retries: 3
 
+  # Load Testing Service (Optional)
+  load-tester:
+    build: .
+    container_name: mlmodelhub-load-tester
+    volumes:
+      - ./tests:/app/tests
+    networks:
+      - mlmodelhub-network
+    depends_on:
+      - ml-api
+    command: python tests/load_testing.py
+    profiles:
+      - testing
+
 # Named volumes for data persistence
 volumes:
   redis_data:
